@@ -1,17 +1,18 @@
 import json
 from dataclasses import asdict
 
-from .catalog import Catalog, Route
+from .catalog import Catalog
 from .errors import (
     CorruptedFileError,
     DuplicateIdError,
     InvalidEntityError,
     UnsupportedVersionError,
 )
+from .models import Route
 
 
 def save_catalog(catalog: Catalog, path: str) -> None:
-    data = {'format_version': 1, 'items': []}
+    data = {'format_version': 2, 'items': []}
 
     for route in catalog:
         data['items'].append(asdict(route))
@@ -32,11 +33,19 @@ def load_catalog(catalog: Catalog, path: str) -> None:
     if not type(data['format_version']) is int:
         raise CorruptedFileError("некорректное значение версии")
 
-    if not data['format_version'] == 1:
+    if data['format_version'] not in (1, 2):
         raise UnsupportedVersionError('неподдерживаемая версия файла')
 
     if type(data['items']) is not list:
         raise CorruptedFileError("предметы должны передаваться в формате списка")
+
+    if data['format_version'] == 1:
+        _migrate_v1_to_v2(data)
+
+    if data['format_version'] == 2:
+        for element in data['items']:
+            if type(element) is not dict or 'is_active' not in element:
+                raise CorruptedFileError('поле "is_active" должно присутствовать в файле второй версии')
 
     _temp_catalog = Catalog()
 
@@ -49,6 +58,10 @@ def load_catalog(catalog: Catalog, path: str) -> None:
 
     catalog._replace_from(_temp_catalog)
 
-    
+def _migrate_v1_to_v2(data: dict) -> None:
+    for element in data['items']:
+        if type(element) is not dict:
+            raise CorruptedFileError('каждый элемент поля "items" в файле обязан быть словарем')
 
-            
+        element['is_active'] = True
+    data['format_version'] = 2

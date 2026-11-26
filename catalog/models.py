@@ -13,6 +13,7 @@ class Route:
     start: str
     destination: str
     distance_km: float
+    is_active: bool = True
 
     def __post_init__(self):
         string_values = {
@@ -30,6 +31,9 @@ class Route:
         if not type(self.year) is int or self.year <= 0:
             raise InvalidEntityError("год должен быть целым положительным числом")
         
-        if not type(self.year) in (int, float) or not (self.distance_km > 0) or not isfinite(self.distance_km):
+        if not type(self.distance_km) in (int, float) or not (self.distance_km > 0) or not isfinite(self.distance_km):
             raise InvalidEntityError("расстояние должно быть конечным положительным числом")
+
+        if not type(self.is_active) is bool:
+            raise InvalidEntityError("состояние должно быть true или false")
 
